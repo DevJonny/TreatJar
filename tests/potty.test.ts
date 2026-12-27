@@ -116,12 +116,12 @@ describe('loading from storage', () => {
   });
 });
 
-const drive = vi.hoisted(() => ({ file: null as string | null }));
+const drive = vi.hoisted(() => ({ file: null as string | null, during: null as (() => void) | null }));
 vi.mock('../src/lib/sync/googleAuth.ts', () => ({ googleAuth: { isSignedIn: () => true } }));
 vi.mock('../src/lib/sync/googleDrive.ts', () => ({
   DriveHttpError: class extends Error {},
   findSyncFile: async () => (drive.file ? { id: 'f', etag: null } : null),
-  downloadSyncFile: async () => JSON.parse(drive.file!),
+  downloadSyncFile: async () => { const file = JSON.parse(drive.file!); drive.during?.(); return file; },
   uploadSyncFile: async (envelope: unknown) => { drive.file = JSON.stringify(envelope); },
 }));
 
@@ -151,5 +151,27 @@ describe('syncing through Drive', () => {
     expect(dad.d.state.jars).toEqual([jar]);
     expect(dad.d.state.pottyCharts).toEqual([chart]);
     expect(pottyProgress(chart, dad.d.state.pottyEntries)).toMatchObject({ stars: 1, extra: 0 });
+  });
+
+  it('keeps and uploads a wee added while a sync is running', async () => {
+    const { SyncService } = await import('../src/lib/sync/syncService.ts');
+    const [remote, late] = [newSticker(chart, 'poo'), newSticker(chart, 'wee')];
+    drive.file = JSON.stringify({ version: 1, lastSyncedUtc: '', jars: [], rounds: [], tokens: [], pottyCharts: [chart], pottyEntries: [remote] });
+    let state: import('../src/lib/sync/syncService.ts').LocalState =
+      { jars: [], rounds: [], tokens: [], pottyCharts: [chart], pottyEntries: [] };
+    drive.during = () => {
+      drive.during = null;
+      state = { ...state, pottyEntries: [...state.pottyEntries, late] };
+    };
+    await new SyncService({
+      getState: () => state,
+      onMerged: (s) => { state = s; },
+      onStatusChange: () => {},
+    }).syncNow();
+
+    const ids = (entries: PottyEntry[]) => entries.map((e) => e.id).sort();
+    const both = [remote.id, late.id].sort();
+    expect(ids(state.pottyEntries)).toEqual(both);
+    expect(ids(JSON.parse(drive.file!).pottyEntries)).toEqual(both);
   });
 });
