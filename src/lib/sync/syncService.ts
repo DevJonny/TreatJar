@@ -32,6 +32,8 @@ export class SyncService {
   private error: string | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private inFlight = false;
+  /** A sync was asked for while one was running, so one more pass is owed. */
+  private rerun = false;
 
   constructor(private listeners: SyncListeners) {}
 
@@ -88,7 +90,12 @@ export class SyncService {
   }
 
   async syncNow(): Promise<void> {
-    if (this.inFlight) return;
+    if (this.inFlight) {
+      // The running pass may already have read local state, so whatever
+      // prompted this call could miss its upload. Go round again, don't drop it.
+      this.rerun = true;
+      return;
+    }
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
@@ -109,7 +116,12 @@ export class SyncService {
     this.error = null;
     this.setStatus('syncing');
     try {
-      await this.runWithRetry();
+      do {
+        this.rerun = false;
+        await this.runWithRetry();
+        // Signing out mid-sync must not lead to another pass, which would
+        // prompt the user to sign straight back in.
+      } while (this.rerun && googleAuth.isSignedIn());
       this.setStatus('synced');
     } catch (err) {
       if (err instanceof DriveHttpError && err.status === 401) {
@@ -146,9 +158,13 @@ export class SyncService {
   }
 
   private async performSync(): Promise<void> {
-    const local = this.listeners.getState();
     const existing: DriveFileRef | null = await findSyncFile();
     const remote: SyncEnvelope | null = existing ? await downloadSyncFile(existing.id) : null;
+
+    // Read local state only once the network is done with. From here to
+    // `onMerged` there must be no `await`: `onMerged` replaces the store
+    // wholesale, so a treat added in between would be silently thrown away.
+    const local = this.listeners.getState();
 
     const jars = mergeById(local.jars, remote?.jars ?? []);
     const rounds = mergeById(local.rounds, remote?.rounds ?? []);
