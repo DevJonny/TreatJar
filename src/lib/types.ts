@@ -150,6 +150,43 @@ export interface Token extends SyncMeta {
   removal?: TokenRemoval;
 }
 
+export type StickerKind = 'wee' | 'poo';
+export type PrizeSize = 'small' | 'big';
+
+/** A potty training chart. Its behaviour, and why it is a ledger, is in potty.ts. */
+export interface PottyChart extends SyncMeta {
+  id: string;
+  name: string;
+  /** Wees and poos, counted together, that fill a row and earn the small prize. */
+  smallGoal: number;
+  /** Filled rows that earn the big prize. */
+  bigGoal: number;
+  /** What each prize is, or '' when the grown-up has not said. */
+  smallPrize: string;
+  bigPrize: string;
+  createdUtc: string;
+}
+
+interface PottyEntryBase extends SyncMeta {
+  id: string;
+  chartId: string;
+  at: string;
+}
+
+export interface PottySticker extends PottyEntryBase {
+  kind: StickerKind;
+}
+
+export interface PottyPrize extends PottyEntryBase {
+  kind: PrizeSize;
+  /** 1-based, per size. Part of the id: see `nextPrizeId`. */
+  index: number;
+  /** The goal it was won at, so that editing the goal later cannot revoke it. */
+  cost: number;
+}
+
+export type PottyEntry = PottySticker | PottyPrize;
+
 /** What is written to Drive. */
 export interface SyncEnvelope {
   version: 1;
@@ -157,6 +194,13 @@ export interface SyncEnvelope {
   jars: Jar[];
   rounds: Round[];
   tokens: Token[];
+  /**
+   * Absent from any file last written by a client older than the potty chart.
+   * Such a client also drops them when it uploads; the next sync from a device
+   * that has the charts puts them back.
+   */
+  pottyCharts?: PottyChart[];
+  pottyEntries?: PottyEntry[];
 }
 
 export type SyncStatus = 'not-signed-in' | 'idle' | 'syncing' | 'synced' | 'error';

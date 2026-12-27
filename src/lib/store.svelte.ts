@@ -1,5 +1,5 @@
 /**
- * The single source of truth for jars, rounds and tokens.
+ * The single source of truth for jars, rounds, tokens and potty charts.
  *
  * Two rules carried over from the author's other Svelte project, both learned
  * the hard way:
@@ -14,22 +14,27 @@
  */
 
 import {
-  loadActiveJarId, loadJars, loadRounds, loadTokens,
-  saveActiveJarId, saveJars, saveRounds, saveTokens,
+  loadActiveJarId, loadJars, loadPottyCharts, loadPottyEntries, loadRounds, loadTokens,
+  saveActiveJarId, saveJars, savePottyCharts, savePottyEntries, saveRounds, saveTokens,
 } from './storage.ts';
 import { loadPrefs, prefersReducedMotion, savePrefs, type Preferences } from './prefs.ts';
 import {
   addToken, clearTokensForThemeChange, closeRound, convertTokens, createJar, lastAddedToken,
   nowIso, pruneRounds, removeToken, type NewJarInput, type TokenMapping,
 } from './jar.ts';
+import {
+  createChart, editChart, givePrize, lastEntry, newSticker, removeEntries, type PottyChartInput,
+} from './potty.ts';
 import { SyncService, type LocalState } from './sync/syncService.ts';
 import { googleAuth } from './sync/googleAuth.ts';
-import type { Jar, Round, SyncStatus, Token } from './types.ts';
+import type { Jar, PottyChart, PottyEntry, Round, StickerKind, SyncStatus, Token } from './types.ts';
 
 class Store {
   jars = $state<Jar[]>([]);
   rounds = $state<Round[]>([]);
   tokens = $state<Token[]>([]);
+  pottyCharts = $state<PottyChart[]>([]);
+  pottyEntries = $state<PottyEntry[]>([]);
   activeJarId = $state<string | null>(null);
   prefs = $state<Preferences>(loadPrefs());
   syncStatus = $state<SyncStatus>('not-signed-in');
@@ -43,6 +48,8 @@ class Store {
     this.jars = loadJars();
     this.rounds = loadRounds();
     this.tokens = loadTokens();
+    this.pottyCharts = loadPottyCharts();
+    this.pottyEntries = loadPottyEntries();
     this.activeJarId = loadActiveJarId();
 
     this.sync = new SyncService({
@@ -50,11 +57,15 @@ class Store {
         jars: [...this.jars],
         rounds: [...this.rounds],
         tokens: [...this.tokens],
+        pottyCharts: [...this.pottyCharts],
+        pottyEntries: [...this.pottyEntries],
       }),
       onMerged: (state) => {
         this.jars = state.jars;
         this.rounds = state.rounds;
         this.tokens = state.tokens;
+        this.pottyCharts = state.pottyCharts;
+        this.pottyEntries = state.pottyEntries;
         this.persistAll();
       },
       onStatusChange: (status, error) => {
@@ -88,12 +99,22 @@ class Store {
     return this.tokens.filter((t) => t.jarId === jar.id);
   }
 
+  get livePottyCharts(): PottyChart[] {
+    return this.pottyCharts.filter((c) => !c.isDeleted);
+  }
+
+  pottyChart(id: string): PottyChart | null {
+    return this.livePottyCharts.find((c) => c.id === id) ?? null;
+  }
+
   // --- persistence -------------------------------------------------------
 
   private persistAll(): void {
     saveJars(this.jars);
     saveRounds(this.rounds);
     saveTokens(this.tokens);
+    savePottyCharts(this.pottyCharts);
+    savePottyEntries(this.pottyEntries);
   }
 
   private touched(): void {
@@ -190,6 +211,46 @@ class Store {
     this.rounds = pruned.rounds;
     this.tokens = pruned.tokens;
     this.celebrating = null;
+    this.touched();
+  }
+
+  // --- potty charts ------------------------------------------------------
+
+  createPottyChart(input: PottyChartInput): PottyChart {
+    const chart = createChart(input);
+    this.pottyCharts = [...this.pottyCharts, chart];
+    this.touched();
+    return chart;
+  }
+
+  updatePottyChart(id: string, input: PottyChartInput): void {
+    this.pottyCharts = this.pottyCharts.map((c) => (c.id === id ? editChart(c, input) : c));
+    this.touched();
+  }
+
+  deletePottyChart(id: string): void {
+    const at = nowIso();
+    this.pottyCharts = this.pottyCharts.map((c) =>
+      c.id === id ? { ...c, isDeleted: true, lastModified: at } : c,
+    );
+    this.pottyEntries = removeEntries(this.pottyEntries, (e) => e.chartId === id);
+    this.touched();
+  }
+
+  addSticker(chart: PottyChart, kind: StickerKind): void {
+    this.pottyEntries = [...this.pottyEntries, newSticker(chart, kind)];
+    this.touched();
+  }
+
+  givePrize(chart: PottyChart): void {
+    this.pottyEntries = givePrize(chart, this.pottyEntries);
+    this.touched();
+  }
+
+  undoPotty(chart: PottyChart): void {
+    const last = lastEntry(chart, this.pottyEntries);
+    if (!last) return;
+    this.pottyEntries = removeEntries(this.pottyEntries, (e) => e.id === last.id);
     this.touched();
   }
 

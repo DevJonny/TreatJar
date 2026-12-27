@@ -7,12 +7,14 @@
  *
  *   #/                  the jar list
  *   #/jar/{id}          one jar
+ *   #/potty/{id}         one potty chart
  *   #/s/{payload}       a read-only shared snapshot
  */
 
 export type Route =
   | { kind: 'list' }
   | { kind: 'jar'; jarId: string }
+  | { kind: 'potty'; chartId: string }
   | { kind: 'shared'; payload: string };
 
 export const LIST: Route = { kind: 'list' };
@@ -25,6 +27,9 @@ export function readRoute(hash: string = location.hash): Route {
   const jar = /^#\/jar\/([A-Za-z0-9_-]+)$/.exec(hash);
   if (jar) return { kind: 'jar', jarId: jar[1]! };
 
+  const potty = /^#\/potty\/([A-Za-z0-9_-]+)$/.exec(hash);
+  if (potty) return { kind: 'potty', chartId: potty[1]! };
+
   return LIST;
 }
 
@@ -32,6 +37,8 @@ export function routeToHash(route: Route): string {
   switch (route.kind) {
     case 'jar':
       return `#/jar/${route.jarId}`;
+    case 'potty':
+      return `#/potty/${route.chartId}`;
     case 'shared':
       return `#/s/${route.payload}`;
     case 'list':

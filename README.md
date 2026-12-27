@@ -10,6 +10,8 @@ pile up. Fill the jar and it celebrates, empties, and starts again.
   it and you decide what they are worth in the new one, or start the jar again.
 - **One-tap reasons** — "Tidied room" drops the right token in, or pick one by hand.
 - **Take one back** — as a mistake or as a consequence, with the reason kept in history.
+- **Potty training chart** — wees and poos fill a row of stickers for a small
+  prize, and full rows earn a big one. You choose both numbers.
 - **Share a snapshot** — a link anyone can open, no account needed.
 - **Optional Google Drive sync** — the same jars on your phone and your tablet.
 

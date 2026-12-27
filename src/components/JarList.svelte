@@ -1,17 +1,25 @@
 <script lang="ts">
+  import PottyGlyph from './PottyGlyph.svelte';
   import TokenGlyph from './TokenGlyph.svelte';
   import { theme } from '../lib/themes.ts';
   import { formatProgress, formatTarget, isComplete, progressFraction, visibleTokens } from '../lib/jar.ts';
-  import type { Jar, Token } from '../lib/types.ts';
+  import { pottyProgress } from '../lib/potty.ts';
+  import type { Jar, PottyChart, PottyEntry, Token } from '../lib/types.ts';
 
   interface Props {
     jars: Jar[];
     tokens: Token[];
+    charts: PottyChart[];
+    entries: PottyEntry[];
     onopen: (id: string) => void;
     oncreate: () => void;
+    onopenchart: (id: string) => void;
+    oncreatechart: () => void;
     onsettings: () => void;
   }
-  let { jars, tokens, onopen, oncreate, onsettings }: Props = $props();
+  let {
+    jars, tokens, charts, entries, onopen, oncreate, onopenchart, oncreatechart, onsettings,
+  }: Props = $props();
 
   const forJar = (jar: Jar) => tokens.filter((t) => t.jarId === jar.id);
 </script>
@@ -22,7 +30,7 @@
     <button class="icon" onclick={onsettings} aria-label="Settings">⚙</button>
   </header>
 
-  {#if jars.length === 0}
+  {#if jars.length === 0 && charts.length === 0}
     <div class="empty">
       <p class="big" aria-hidden="true">🫙</p>
       <h2>No jars yet</h2>
@@ -53,10 +61,27 @@
           </button>
         </li>
       {/each}
+      {#each charts as chart (chart.id)}
+        {@const p = pottyProgress(chart, entries)}
+        <li>
+          <button class="potty" onclick={() => onopenchart(chart.id)}>
+            <span class="top">
+              <span class="name">{chart.name}</span>
+              <span class="count">{p.row.length} of {chart.smallGoal}{p.ready ? ' 🎉' : ''}</span>
+            </span>
+            <span class="track"><span class="fill" style:width="{(p.row.length / chart.smallGoal) * 100}%"></span></span>
+            <span class="glyphs">
+              {#each p.row.slice(-8) as s (s.id)}<PottyGlyph kind={s.kind} size={20} />{/each}
+              <span class="theme">Potty chart · {p.stars} of {chart.bigGoal} stars</span>
+            </span>
+          </button>
+        </li>
+      {/each}
     </ul>
   {/if}
 
   <button class="create" onclick={oncreate}>+ New jar</button>
+  <button class="create" onclick={oncreatechart}>+ New potty chart</button>
 </section>
 
 <style>
@@ -73,6 +98,8 @@
   .fill { display: block; height: 100%; }
   .glyphs { display: flex; align-items: center; gap: 2px; }
   .theme { margin-left: auto; font-size: 0.76rem; opacity: 0.75; }
+  .potty { background: #dff2f1; color: #123a40; }
+  .potty .fill { background: #0f766e; }
   .empty { flex: 1 1 auto; display: grid; place-content: center; text-align: center; color: var(--text-secondary); gap: 4px; }
   .empty .big { font-size: 3rem; margin: 0; }
   .empty h2 { margin: 0; color: var(--text-primary); font-size: 1.05rem; }
