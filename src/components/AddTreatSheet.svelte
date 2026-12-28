@@ -29,7 +29,7 @@
   {#if jar.reasons.length > 0}
     <ul class="reasons">
       {#each jar.reasons as reason (reason.id)}
-        {@const def = tokenType(jar.themeId, reason.tokenTypeId)}
+        {const def = $derived(tokenType(jar.themeId, reason.tokenTypeId))}
         <li>
           <button onclick={() => commit(reason.tokenTypeId, reason.id)}>
             {#if def}<TokenGlyph token={def} />{/if}

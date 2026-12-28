@@ -39,9 +39,9 @@
   {:else}
     <ul>
       {#each jars as jar (jar.id)}
-        {@const def = theme(jar.themeId)}
-        {@const jarTokens = forJar(jar)}
-        {@const done = isComplete(jar, jarTokens)}
+        {const def = $derived(theme(jar.themeId))}
+        {const jarTokens = $derived(forJar(jar))}
+        {const done = $derived(isComplete(jar, jarTokens))}
         <li>
           <button onclick={() => onopen(jar.id)} style:background={def.palette.background} style:color={def.palette.ink}>
             <span class="top">
@@ -53,7 +53,7 @@
               <!-- Visible, so the strip cannot be emptied by tokens orphaned in
                    an old theme quietly eating the eight slots. -->
               {#each visibleTokens(jar, jarTokens).slice(-8) as t (t.id)}
-                {@const d = def.tokens.find((x) => x.id === t.tokenTypeId)}
+                {const d = $derived(def.tokens.find((x) => x.id === t.tokenTypeId))}
                 {#if d}<TokenGlyph token={d} size={20} />{/if}
               {/each}
               <span class="theme">{def.label}</span>
@@ -62,7 +62,7 @@
         </li>
       {/each}
       {#each charts as chart (chart.id)}
-        {@const p = pottyProgress(chart, entries)}
+        {const p = $derived(pottyProgress(chart, entries))}
         <li>
           <button class="potty" onclick={() => onopenchart(chart.id)}>
             <span class="top">

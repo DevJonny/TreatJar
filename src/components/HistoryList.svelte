@@ -19,7 +19,7 @@
 {:else}
   <ol>
     {#each shown as e (e.id)}
-      <li class:removed={e.kind === 'removed'}>
+      <li class={{ removed: e.kind === 'removed' }}>
         <span class="mark" aria-hidden="true">{e.kind === 'added' ? '+' : '−'}</span>
         <span class="what">
           <span class="line">
