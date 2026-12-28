@@ -140,8 +140,7 @@
       {#each THEME_IDS as id (id)}
         <button
           type="button"
-          class="theme"
-          class:selected={themeId === id}
+          class={['theme', { selected: themeId === id }]}
           aria-pressed={themeId === id}
           onclick={() => switchTheme(id)}
         >
@@ -155,7 +154,7 @@
   </fieldset>
 
   {#if mustDecide}
-    {@const projected = projectedProgress(jar!, tokens, themeId, mapping)}
+    {const projected = $derived(projectedProgress(jar!, tokens, themeId, mapping))}
     <fieldset class="decide">
       <legend>{jar?.name} already has {inJar.length} {inJar.length === 1 ? 'treat' : 'treats'} in this jar</legend>
       <p class="hint">
@@ -170,11 +169,11 @@
       <div class="choices">
         <button
           type="button" aria-pressed={disposition === 'convert'}
-          class:selected={disposition === 'convert'} onclick={() => (disposition = 'convert')}
+          class={{ selected: disposition === 'convert' }} onclick={() => (disposition = 'convert')}
         >Keep them</button>
         <button
           type="button" aria-pressed={disposition === 'reset'}
-          class:selected={disposition === 'reset'} onclick={() => (disposition = 'reset')}
+          class={{ selected: disposition === 'reset' }} onclick={() => (disposition = 'reset')}
         >Start again</button>
       </div>
 
@@ -195,7 +194,7 @@
         {/each}
         <!-- Shown, not prevented: a hand-picked rate can legitimately fill the
              jar, and that is much better seen here than discovered on save. -->
-        <p class="warn" class:error={target !== null && projected > target}>
+        <p class={['warn', { error: target !== null && projected > target }]}>
           {#if target === null}
             The jar will read {def.progress.format(projected)}.
           {:else}
@@ -216,7 +215,7 @@
     <legend>Target {def.progress.mode === 'value' ? '(how much to save up)' : '(how many tokens)'}</legend>
     <div class="presets">
       {#each def.progress.targetPresets as preset (preset)}
-        <button type="button" class:selected={target === preset} aria-pressed={target === preset} onclick={() => (target = preset)}>
+        <button type="button" class={{ selected: target === preset }} aria-pressed={target === preset} onclick={() => (target = preset)}>
           {def.progress.format(preset)}
         </button>
       {/each}

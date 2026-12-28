@@ -25,7 +25,7 @@
   );
 </script>
 
-<div class="bar" class:bad={status === 'error'}>
+<div class={['bar', { bad: status === 'error' }]}>
   <span class="dot" data-status={status} aria-hidden="true"></span>
   <span class="text">{text}</span>
   {#if configured}

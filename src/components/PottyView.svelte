@@ -83,8 +83,8 @@
   <div class="card">
     <div class="slots" style:--columns={columns} role="img" aria-label="{rowText} stickers: {describeRow(p.row)}">
       {#each { length: chart.smallGoal } as _, i (p.row[i]?.id ?? `empty-${i}`)}
-        {@const sticker = p.row[i]}
-        <span class="slot" class:filled={sticker} class:pop={sticker && !reducedMotion && !settled.has(sticker.id)}>
+        {const sticker = $derived(p.row[i])}
+        <span class={['slot', { filled: sticker, pop: sticker && !reducedMotion && !settled.has(sticker.id) }]}>
           {#if sticker}<PottyGlyph kind={sticker.kind} size="78%" />{:else}{i + 1}{/if}
         </span>
       {/each}
@@ -102,7 +102,7 @@
   <div class="card">
     <div class="stars" role="img" aria-label={starText}>
       {#each { length: chart.bigGoal } as _, i (i)}
-        <span class="star" class:earned={i < p.stars}><PottyGlyph kind="star" size="100%" /></span>
+        <span class={['star', { earned: i < p.stars }]}><PottyGlyph kind="star" size="100%" /></span>
       {/each}
     </div>
     <div class="goal">

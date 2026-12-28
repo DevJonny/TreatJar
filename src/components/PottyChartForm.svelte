@@ -31,7 +31,7 @@
 {#snippet presets(current: number | null, pick: (n: number) => void)}
   <div class="presets">
     {#each [3, 5, 10] as n (n)}
-      <button type="button" class:selected={current === n} aria-pressed={current === n} onclick={() => pick(n)}>{n}</button>
+      <button type="button" class={{ selected: current === n }} aria-pressed={current === n} onclick={() => pick(n)}>{n}</button>
     {/each}
   </div>
 {/snippet}

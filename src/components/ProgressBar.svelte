@@ -6,7 +6,7 @@
 <!-- The bar is decorative; the real value is the text beside it and the
      role="progressbar" attributes, so progress is never colour-only. -->
 <div class="wrap">
-  <p class="label" class:complete>{label}</p>
+  <p class={['label', { complete }]}>{label}</p>
   <div
     class="track"
     role="progressbar"

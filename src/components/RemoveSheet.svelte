@@ -42,7 +42,7 @@
     <p class="heading" id="which">Which token?</p>
     <ul aria-labelledby="which">
       {#each visible as t (t.id)}
-        {@const def = tokenType(jar.themeId, t.tokenTypeId)}
+        {const def = $derived(tokenType(jar.themeId, t.tokenTypeId))}
         <li>
           <span class="who">
             {#if def}<TokenGlyph token={def} />{/if}

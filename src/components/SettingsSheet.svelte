@@ -38,7 +38,7 @@
     <legend>Appearance</legend>
     <div class="row">
       {#each themes as t (t.value)}
-        <button class:selected={prefs.theme === t.value} aria-pressed={prefs.theme === t.value} onclick={() => onprefs({ theme: t.value })}>{t.label}</button>
+        <button class={{ selected: prefs.theme === t.value }} aria-pressed={prefs.theme === t.value} onclick={() => onprefs({ theme: t.value })}>{t.label}</button>
       {/each}
     </div>
   </fieldset>
@@ -48,7 +48,7 @@
     <p class="hint">Reduced motion drops the tokens straight into place instead of letting them tumble.</p>
     <div class="row">
       {#each motions as m (m.value)}
-        <button class:selected={prefs.motion === m.value} aria-pressed={prefs.motion === m.value} onclick={() => onprefs({ motion: m.value })}>{m.label}</button>
+        <button class={{ selected: prefs.motion === m.value }} aria-pressed={prefs.motion === m.value} onclick={() => onprefs({ motion: m.value })}>{m.label}</button>
       {/each}
     </div>
   </fieldset>
