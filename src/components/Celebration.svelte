@@ -1,17 +1,16 @@
 <script lang="ts">
-  import { theme } from '../lib/themes.ts';
-  import type { ThemeId } from '../lib/types.ts';
-
   interface Props {
-    jarName: string;
-    themeId: ThemeId;
+    title: string;
+    message: string;
+    icon?: string;
+    accent: string;
+    actionLabel: string;
     reducedMotion: boolean;
-    oncashin: () => void;
+    onaction: () => void;
     onlater: () => void;
   }
-  let { jarName, themeId, reducedMotion, oncashin, onlater }: Props = $props();
+  let { title, message, icon = '🎉', accent, actionLabel, reducedMotion, onaction, onlater }: Props = $props();
 
-  const accent = $derived(theme(themeId).palette.accent);
   // Confetti is CSS-only and skipped entirely under reduced motion — the
   // announcement and the buttons carry the whole message without it.
   const bits = Array.from({ length: 24 }, (_, i) => i);
@@ -27,11 +26,11 @@
   {/if}
 
   <div class="card">
-    <p class="big" aria-hidden="true">🎉</p>
-    <h2 id="celebrate-title">{jarName} filled the jar!</h2>
-    <p>Time for the treat. Cashing in empties the jar and starts a new round — the history is kept.</p>
+    <p class="big" aria-hidden="true">{icon}</p>
+    <h2 id="celebrate-title">{title}</h2>
+    <p>{message}</p>
     <div class="actions">
-      <button class="primary" style:background={accent} onclick={oncashin}>Cash in &amp; empty</button>
+      <button class="primary" style:background={accent} onclick={onaction}>{actionLabel}</button>
       <button onclick={onlater}>Not yet</button>
     </div>
   </div>

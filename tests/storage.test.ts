@@ -86,6 +86,8 @@ describe('routing', () => {
   it('reads each route', () => {
     expect(readRoute('#/')).toEqual({ kind: 'list' });
     expect(readRoute('#/jar/abc123')).toEqual({ kind: 'jar', jarId: 'abc123' });
+    expect(readRoute('#/potty/abc123')).toEqual({ kind: 'potty', chartId: 'abc123' });
+    expect(routeToHash({ kind: 'potty', chartId: 'abc123' })).toBe('#/potty/abc123');
     expect(readRoute('#/s/eyJ2IjoxfQ')).toEqual({ kind: 'shared', payload: 'eyJ2IjoxfQ' });
   });
 

@@ -49,7 +49,7 @@ const ids = (s: { tokens: Token[] }): string[] => s.tokens.map((t) => t.id).sort
 
 /** One phone: a store that replaces its state wholesale on merge, as the real one does. */
 function phone(...start: string[]) {
-  let state: LocalState = { jars: [], rounds: [], tokens: start.map(token) };
+  let state: LocalState = { jars: [], rounds: [], tokens: start.map(token), pottyCharts: [], pottyEntries: [] };
   const statuses: SyncStatus[] = [];
   const service = new SyncService({
     getState: () => state,

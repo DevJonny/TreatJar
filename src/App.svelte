@@ -4,6 +4,8 @@
   import JarView from './components/JarView.svelte';
   import ReadOnlyJar from './components/ReadOnlyJar.svelte';
   import JarConfigForm from './components/JarConfigForm.svelte';
+  import PottyView from './components/PottyView.svelte';
+  import PottyChartForm from './components/PottyChartForm.svelte';
   import Sheet from './components/Sheet.svelte';
   import SettingsSheet from './components/SettingsSheet.svelte';
   import ShareSheet from './components/ShareSheet.svelte';
@@ -14,9 +16,11 @@
   import { decodeShare } from './lib/share.ts';
   import { encodeShare } from './lib/share.ts';
   import { isComplete } from './lib/jar.ts';
+  import { theme } from './lib/themes.ts';
 
   let route = $state<Route>(readRoute());
   let editing = $state<'new' | 'existing' | null>(null);
+  let editingPotty = $state<'new' | 'existing' | null>(null);
   let settingsOpen = $state(false);
   let sharePayload = $state<string | null>(null);
   let dismissedCelebration = $state<string | null>(null);
@@ -30,7 +34,11 @@
     route.kind === 'jar' ? store.jar(route.jarId) : store.jar(store.activeJarId),
   );
 
+  const activeChart = $derived(route.kind === 'potty' ? store.pottyChart(route.chartId) : null);
+
   const celebrating = $derived(
+    // The active jar outlives its own screen; its party must not interrupt a chart.
+    activeChart === null &&
     activeJar !== null &&
       isComplete(activeJar, store.tokensFor(activeJar)) &&
       dismissedCelebration !== activeJar.currentRoundId,
@@ -65,6 +73,7 @@
     untrack(() => {
       sharePayload = null;
       editing = null;
+      editingPotty = null;
       settingsOpen = false;
     });
   });
@@ -106,10 +115,27 @@
     onedit={() => (editing = 'existing')}
     onback={() => go({ kind: 'list' })}
   />
+{:else if activeChart}
+  {#key activeChart.id}
+    <PottyView
+      chart={activeChart}
+      entries={store.pottyEntries}
+      reducedMotion={store.reducedMotion}
+      onadd={(kind) => store.addSticker(activeChart, kind)}
+      onprize={() => store.givePrize(activeChart)}
+      onundo={() => store.undoPotty(activeChart)}
+      onedit={() => (editingPotty = 'existing')}
+      onback={() => go({ kind: 'list' })}
+    />
+  {/key}
 {:else}
   <JarList
     jars={store.liveJars}
     tokens={store.tokens}
+    charts={store.livePottyCharts}
+    entries={store.pottyEntries}
+    onopenchart={(id) => go({ kind: 'potty', chartId: id })}
+    oncreatechart={() => (editingPotty = 'new')}
     onopen={(id) => { store.setActive(id); go({ kind: 'jar', jarId: id }); }}
     oncreate={() => (editing = 'new')}
     onsettings={() => (settingsOpen = true)}
@@ -118,10 +144,12 @@
 
 {#if celebrating && activeJar}
   <Celebration
-    jarName={activeJar.name}
-    themeId={activeJar.themeId}
+    title="{activeJar.name} filled the jar!"
+    message="Time for the treat. Cashing in empties the jar and starts a new round — the history is kept."
+    accent={theme(activeJar.themeId).palette.accent}
+    actionLabel="Cash in & empty"
     reducedMotion={store.reducedMotion}
-    oncashin={() => store.cashIn(activeJar)}
+    onaction={() => store.cashIn(activeJar)}
     onlater={() => (dismissedCelebration = activeJar.currentRoundId)}
   />
 {/if}
@@ -169,6 +197,33 @@
           go({ kind: 'jar', jarId: jar.id });
         }
         editing = null;
+      }}
+    />
+  {/key}
+</Sheet>
+
+<Sheet
+  open={editingPotty !== null}
+  title={editingPotty === 'new' ? 'New potty chart' : 'Edit potty chart'}
+  onclose={() => (editingPotty = null)}
+>
+  {#key editingPotty}
+    <PottyChartForm
+      chart={editingPotty === 'existing' ? activeChart : null}
+      oncancel={() => (editingPotty = null)}
+      onremove={editingPotty === 'existing' && activeChart ? () => {
+        if (confirm(`Are you sure you want to delete ${activeChart.name}'s potty chart?`)) {
+          store.deletePottyChart(activeChart.id);
+          go({ kind: 'list' });
+        }
+      } : undefined}
+      onsave={(input) => {
+        if (editingPotty === 'existing' && activeChart) {
+          store.updatePottyChart(activeChart.id, input);
+          editingPotty = null;
+        } else {
+          go({ kind: 'potty', chartId: store.createPottyChart(input).id });
+        }
       }}
     />
   {/key}

@@ -248,6 +248,22 @@ into a curve needs walls that follow it, and see rule 6. The canvas covers the
 whole jar and is clipped to `inside`, so a token at the brim shows through the
 shoulders instead of being sliced off at the cavity's edge.
 
+## The potty chart is not a jar
+
+It shares storage, sync and the list screen, and nothing else: no theme, no
+physics, no rounds. `src/lib/potty.ts` is a **ledger**. Wees, poos and prizes
+are all entries, and progress is stickers minus what the prizes cost. Two parts
+of that look arbitrary and are not:
+
+- **A prize stores its `cost`.** Work it out from the chart's current goal
+  instead and editing the goal revokes prizes the child has already had.
+- **A prize's id is derived, not random.** Two grown-ups pressing "Prize given"
+  for the same row must produce the same id so `mergeById` keeps one; random ids
+  would charge the child for that row twice.
+
+Undo is strictly last-in-first-out so that a sticker which has paid for a prize
+cannot be removed from under it.
+
 ## Accessibility is a hard rule
 
 The canvas is invisible to assistive tech, so every jar renders a parallel text

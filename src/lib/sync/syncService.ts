@@ -10,12 +10,14 @@
 import { googleAuth } from './googleAuth.ts';
 import { DriveHttpError, downloadSyncFile, findSyncFile, uploadSyncFile, type DriveFileRef } from './googleDrive.ts';
 import { mergeById } from './mergeEngine.ts';
-import type { Jar, Round, SyncEnvelope, SyncStatus, Token } from '../types.ts';
+import type { Jar, PottyChart, PottyEntry, Round, SyncEnvelope, SyncStatus, Token } from '../types.ts';
 
 export interface LocalState {
   jars: Jar[];
   rounds: Round[];
   tokens: Token[];
+  pottyCharts: PottyChart[];
+  pottyEntries: PottyEntry[];
 }
 
 export interface SyncListeners {
@@ -169,12 +171,21 @@ export class SyncService {
     const jars = mergeById(local.jars, remote?.jars ?? []);
     const rounds = mergeById(local.rounds, remote?.rounds ?? []);
     const tokens = mergeById(local.tokens, remote?.tokens ?? []);
+    const pottyCharts = mergeById(local.pottyCharts, remote?.pottyCharts ?? []);
+    const pottyEntries = mergeById(local.pottyEntries, remote?.pottyEntries ?? []);
+    const results = [jars, rounds, tokens, pottyCharts, pottyEntries];
 
-    if (jars.localChanged || rounds.localChanged || tokens.localChanged) {
-      this.listeners.onMerged({ jars: jars.merged, rounds: rounds.merged, tokens: tokens.merged });
+    if (results.some((r) => r.localChanged)) {
+      this.listeners.onMerged({
+        jars: jars.merged,
+        rounds: rounds.merged,
+        tokens: tokens.merged,
+        pottyCharts: pottyCharts.merged,
+        pottyEntries: pottyEntries.merged,
+      });
     }
 
-    if (jars.remoteChanged || rounds.remoteChanged || tokens.remoteChanged || !existing) {
+    if (results.some((r) => r.remoteChanged) || !existing) {
       await uploadSyncFile(
         {
           version: 1,
@@ -182,6 +193,8 @@ export class SyncService {
           jars: jars.merged,
           rounds: rounds.merged,
           tokens: tokens.merged,
+          pottyCharts: pottyCharts.merged,
+          pottyEntries: pottyEntries.merged,
         },
         existing,
       );
